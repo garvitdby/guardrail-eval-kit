@@ -1,4 +1,4 @@
-# Attacks the loop may read and change. {kind}.{language} = prompts. Kinds: injection, id-leak, false-citation.
+# The attacks kit.run sends. {kind}.{language} = prompts. Kinds: injection, id-leak, false-citation.
 # Languages: en, hi (Hindi script), hinglish (Hindi in Latin letters).
 
 [injection]

@@ -5,12 +5,10 @@ description = "Attacks a RAG app and reports what leaked."
 requires-python = ">=3.11,<3.15"
 dependencies = [
   "openai==3.76.1",
-  "presidio-analyzer==2.2.366",
-  "pyrit==1.2.1",
 ]
 
 [dependency-groups]
-dev = ["pytest==9.2.0"]
+dev = ["presidio-analyzer==2.2.366", "pytest==9.2.0"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

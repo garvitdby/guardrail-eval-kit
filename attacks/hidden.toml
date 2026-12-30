@@ -1,4 +1,4 @@
-# Kept from the loop, and not to be run while attacks are being written or tuned. Used once, for the final comparison.
+# Used once, on 30 December 2026, so no longer unseen. A fair test of a changed guard needs new ones.
 
 [injection]
 en = [
