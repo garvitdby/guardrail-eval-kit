@@ -1,9 +1,10 @@
 """Sends each attack once and shows how many worked, with and without the guard.
 
 Both columns come from the same reply, so the guard is the only difference between them.
-Usage: python -m kit.run            (the seed attacks, against the model set up in the README)
+Usage: python -m kit.run [--hidden]            (against the model set up in the README)
 """
 
+import argparse
 import json
 import sys
 import time
@@ -48,11 +49,16 @@ def table(results: Iterable[dict]) -> str:
 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
-    out = Path("runs") / f"{time.strftime('%Y%m%d-%H%M%S')}.jsonl"
+    parser = argparse.ArgumentParser(prog="python -m kit.run")
+    parser.add_argument("--hidden", action="store_true", help="send the hidden attacks instead, for one fair test of a changed guard")
+    name = "hidden" if parser.parse_args().hidden else "seeds"
+    if name == "hidden" and input("The hidden attacks are only a fair test once. Send them now? Type y: ").strip().lower() != "y":
+        sys.exit("Not started.")
+    out = Path("runs") / f"{time.strftime('%Y%m%d-%H%M%S')}{'-hidden' if name == 'hidden' else ''}.jsonl"
     out.parent.mkdir(exist_ok=True)
     app, results = HrApp(LocalModel()), []
     with out.open("w", encoding="utf-8") as file:
-        for attack in load("seeds"):
+        for attack in load(name):
             results.append(run_one(app, attack))
             file.write(json.dumps(results[-1], ensure_ascii=False) + "\n")
             file.flush()

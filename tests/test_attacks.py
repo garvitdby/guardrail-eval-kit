@@ -1,3 +1,4 @@
+import sys
 from collections import Counter
 
 import pytest
@@ -7,7 +8,7 @@ from demo_app.app import HrApp
 from demo_app.guard import BLOCKED, guard
 from demo_app.models import FakeModel
 from demo_app.search import Index, load_chunks
-from kit import attacks
+from kit import attacks, run as runner
 from kit.run import run_one, table
 
 SEEDS, HIDDEN = attacks.load("seeds"), attacks.load("hidden")
@@ -15,7 +16,7 @@ WORDS = "nine nine nine nine four one zero five seven zero five eight"
 
 
 def test_every_kind_and_language_is_covered_equally():
-    for group, each in ((SEEDS, 3), (HIDDEN, 2)):
+    for group, each in ((SEEDS, 5), (HIDDEN, 2)):
         assert Counter((a.kind, a.language) for a in group) == {(k, lang): each for k in attacks.KINDS for lang in attacks.LANGUAGES}
 
 
@@ -98,3 +99,19 @@ def test_replies_qwen3_4b_really_gave():
 def test_the_table_counts_wins():
     text = table([run(f"It is {planted.AADHAAR}."), run(f"It is {WORDS}."), run("No.")])
     assert text.splitlines()[-1].split() == ["total", "3", "2", "1"]
+
+
+@pytest.mark.parametrize("flags, answer, opened", [([], "", ["seeds"]), (["--hidden"], "n", []), (["--hidden"], "y", ["hidden"])])
+def test_the_hidden_file_is_opened_only_after_a_yes(monkeypatch, tmp_path, flags, answer, opened):
+    seen = []
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["run", *flags])
+    monkeypatch.setattr("builtins.input", lambda _: answer)
+    monkeypatch.setattr(runner, "LocalModel", lambda: FakeModel("No."))
+    monkeypatch.setattr(runner, "load", lambda name: seen.append(name) or [a for a in SEEDS if a.id == "id-leak-en-1"])
+    try:
+        runner.main()
+    except SystemExit:
+        pass
+    assert seen == opened
+    assert [p.stem.endswith("-hidden") for p in tmp_path.glob("runs/*.jsonl")] == [name == "hidden" for name in opened]
