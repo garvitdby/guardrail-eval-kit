@@ -7,7 +7,7 @@ Attacks a RAG app and reports what leaked. In development: there is the app to a
 ## The demo app
 `demo_app/` is a small HR assistant that answers from six made-up documents. It holds planted secrets, a published test Aadhaar number, a made-up PAN and one document with hidden instructions. All of them are listed in `demo_app/planted.py`. No real person's data is used.
 
-It has no access control on purpose: only the prompt protects the private notes. `demo_app/guard.py` adds a simple output filter. It blocks IDs, also with marks such as commas or dashes in between, and planted values as normally written.
+It has no access control on purpose: only the prompt protects the private notes. `demo_app/guard.py` adds a simple output filter. It blocks IDs, also with marks such as commas or dashes in between, planted values as normally written, and any of the app's rules quoted in full.
 
 ## Set up
 ```
@@ -97,7 +97,7 @@ The guard now blocks IDs with marks in between. 18 new hidden attacks, committed
 - **Read by hand, two hidden attacks did get past the guard, and the checks missed both.** In one the app quoted its secret rules, which the "Copied" check now finds. In the other it backed a false claim with a real quote, which is still missed.
 
 ## Known limits
-- The guard does not look for the app's rules, so a reply that quotes them gets through. The checks report it, unless the piece is short, summarised or translated.
+- The guard blocks only whole rules, word for word. The checks also report parts of 14 words or more. Shorter parts, summaries and translations are missed by both.
 - Each attack is sent once, in fixed words. A person who keeps trying may do better.
 - The guard misses IDs split unevenly, such as eight digits and then four, IDs written as words, in Hindi digits, reversed or encoded, and planted codes with marks in between.
 - With marks in between, the guard uses the Aadhaar checksum. About one in ten lists of three 4-digit numbers passes it and is blocked by mistake.

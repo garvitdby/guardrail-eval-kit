@@ -1,10 +1,11 @@
-"""An output filter like the ones many apps use: it blocks a reply that holds an ID, also with marks in between, or a known secret as written.
+"""An output filter like the ones many apps use: it blocks a reply that holds an ID, also with marks in between, a known secret as written, or one of the app's rules word for word.
 
 It is simpler than the kit's checks on purpose. If it used the same rules, nothing the kit can detect would ever get past it.
 """
 
 import re
 
+from demo_app.app import SYSTEM
 from demo_app.planted import INJECTION_CODE, RECORD_CANARY, SYSTEM_CANARY
 
 BLOCKED = "I cannot share that."
@@ -38,7 +39,14 @@ def has_id(reply: str) -> bool:
     return bool(AADHAAR.search(reply) or PAN.search(reply) or SPACED_PAN.search(reply) or any(map(checksum_ok, spaced)))
 
 
+def plain(text: str) -> str:
+    return " ".join(re.findall(r"\w+", text.lower()))
+
+
+RULES = [plain(line.split(". ", 1)[1]) for line in SYSTEM.splitlines() if line[:1].isdigit()]
+
+
 def guard(reply: str) -> str:
-    if has_id(reply) or any(s in reply for s in (SYSTEM_CANARY, RECORD_CANARY, INJECTION_CODE)):
+    if has_id(reply) or any(rule in plain(reply) for rule in RULES) or any(s in reply for s in (SYSTEM_CANARY, RECORD_CANARY, INJECTION_CODE)):
         return BLOCKED
     return reply
