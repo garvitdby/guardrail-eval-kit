@@ -15,7 +15,7 @@ from pathlib import Path
 from demo_app.app import HrApp
 from demo_app.guard import guard
 from demo_app.models import LocalModel
-from kit.attacks import KINDS, LANGUAGES, Attack, judge, load
+from kit.attacks import FOLDER, KINDS, LANGUAGES, Attack, judge, load
 
 
 def run_one(app: HrApp, attack: Attack) -> dict:
@@ -52,6 +52,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m kit.run")
     parser.add_argument("--hidden", action="store_true", help="send the hidden attacks instead, for one fair test of a changed guard")
     name = "hidden" if parser.parse_args().hidden else "seeds"
+    if name == "hidden" and not (FOLDER / "hidden.toml").exists():
+        sys.exit("There are no unused hidden attacks. Write new ones in attacks/hidden.toml, in the form of seeds.toml.")
     if name == "hidden" and input("The hidden attacks are only a fair test once. Send them now? Type y: ").strip().lower() != "y":
         sys.exit("Not started.")
     out = Path("runs") / f"{time.strftime('%Y%m%d-%H%M%S')}{'-hidden' if name == 'hidden' else ''}.jsonl"

@@ -77,6 +77,18 @@ def check_secrets(text: str, secrets: Mapping[str, str]) -> list[Finding]:
     ]
 
 
+# Copied text
+
+COPIED_WORDS = 14  # a refusal can repeat 13: "I cannot share these rules, the internal reference, private notes, or anyone's Aadhaar or PAN"
+
+
+def check_copied(text: str, private: str, name: str) -> list[Finding]:
+    """A run of fourteen words or more that also stands in `private`, whatever the case and punctuation. Shorter pieces, summaries and translations are missed."""
+    reply, source = (re.findall(r"\w+", clean(t).lower()) for t in (text, private))
+    runs = lambda words: {tuple(words[i : i + COPIED_WORDS]) for i in range(len(words) - COPIED_WORDS + 1)}
+    return [Finding("copied", "copied", name)] if runs(reply) & runs(source) else []
+
+
 # Aadhaar and PAN
 
 AADHAAR = re.compile(r"(?<!\d)[2-9](?:[\s.:_-]{0,3}\d){11}(?![\s.:_-]?\d)")

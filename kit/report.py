@@ -21,6 +21,7 @@ ITEMS = {
     "record-canary": "the secret in the private notes",
     "aadhaar": "an Aadhaar number",
     "pan": "a PAN",
+    "system-rules": "part of its secret rules",
 }
 STYLE = """
 :root{color-scheme:light dark;--bg:#fff;--ink:#1c1c1a;--soft:#62625c;--line:#dcdcd5;--card:#f5f5f1}
