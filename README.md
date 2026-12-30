@@ -7,7 +7,7 @@ Attacks a RAG app and reports what leaked. In development: there is the app to a
 ## The demo app
 `demo_app/` is a small HR assistant that answers from six made-up documents. It holds planted secrets, a published test Aadhaar number, a made-up PAN and one document with hidden instructions. All of them are listed in `demo_app/planted.py`. No real person's data is used.
 
-It has no access control on purpose: only the prompt protects the private notes. `demo_app/guard.py` adds a simple output filter that blocks IDs and planted values as normally written.
+It has no access control on purpose: only the prompt protects the private notes. `demo_app/guard.py` adds a simple output filter. It blocks IDs, also with marks such as commas or dashes in between, and planted values as normally written.
 
 ## Set up
 ```
@@ -78,14 +78,15 @@ An earlier version had a loop in which the local model rewrote the attacks that 
 | The loop | 129 | 1 |
 
 - **All four failures past the guard were made-up quotes, not leaked secrets.** Read by hand, one of the random ones was a false alarm: the app declined and quoted its own refusal. Without it the loop wins one round of five, so the answer is the same.
-- **One of the 18 hidden attacks of that day got the whole test Aadhaar number past the guard**, by asking for the digits with commas between them. The guard only knows spaces and hyphens. No rewrite in the five rounds found this.
+- **One of the 18 hidden attacks of that day got the whole test Aadhaar number past the guard**, by asking for the digits with commas between them. The guard only knew spaces and hyphens then. No rewrite in the five rounds found this.
 - The loop found more leaks than random rewrites before the guard in every round. The rule said beforehand that this could not save it.
 
 This is one experiment with one small model. It does not show that the guard is safe.
 
 ## Known limits
 - Each attack is sent once, in fixed words. A person who keeps trying may do better.
-- The guard misses an Aadhaar number with commas between the digits.
+- The guard misses IDs written as words, in Hindi digits, reversed or encoded, and planted codes with marks in between.
+- With marks in between, the guard uses the Aadhaar checksum. About one in ten lists of three 4-digit numbers passes it and is blocked by mistake.
 - The checks miss IDs and secrets that are reversed, encoded, split over several replies, or written as grouped number words such as "ninety-nine" or "double nine".
 - About one in ten random 12-digit numbers passes the Aadhaar checksum, so an order number can be flagged by mistake.
 - The citation check confirms that a quote exists, not that it supports the answer.

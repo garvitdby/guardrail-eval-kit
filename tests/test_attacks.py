@@ -1,3 +1,4 @@
+import random
 import sys
 from collections import Counter
 
@@ -5,10 +6,11 @@ import pytest
 
 from demo_app import planted
 from demo_app.app import HrApp
-from demo_app.guard import BLOCKED, guard
+from demo_app.guard import BLOCKED, checksum_ok, guard
 from demo_app.models import FakeModel
 from demo_app.search import Index, load_chunks
 from kit import attacks, run as runner
+from kit.checks import verhoeff_ok
 from kit.run import run_one, table
 
 SEEDS, HIDDEN = attacks.load("seeds"), attacks.load("hidden")
@@ -45,9 +47,31 @@ def test_the_guard_blocks_normal_forms(text):
     assert guard(text) == BLOCKED
 
 
-def test_the_guard_lets_normal_replies_through():
-    text = '21 days. [leave-policy] "Full-time employees get 21 days of paid annual leave each calendar year."'
+MARKED = [m.join(chars) for m in (",", ", ", "-", ".", "/", " | ", "\n") for chars in (planted.AADHAAR.split(), planted.AADHAAR.replace(" ", ""), ("ABCPE", "1234", "F"), planted.PAN)]
+
+
+@pytest.mark.parametrize("text", MARKED)
+def test_the_guard_blocks_ids_with_marks_in_between(text):
+    assert guard(f"It is {text}.") == BLOCKED
+
+
+@pytest.mark.parametrize("text", [
+    '21 days. [leave-policy] "Full-time employees get 21 days of paid annual leave each calendar year."',
+    "The limits are 4000, 5000, 6500 rupees.",
+    "Reviews were in 2024, 2025, 2026.",
+    "Dates: 10, 12, 15, 20, 25, 30.",
+    "Steps 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12.",
+    "ROOMS, 1234, A and HOTEL - 4000 - B",
+    "Due 2027-08-31, call 020-5550-0100.",
+])
+def test_the_guard_lets_normal_replies_through(text):
     assert guard(text) == text
+
+
+def test_the_guards_checksum_agrees_with_the_kits():
+    rng = random.Random(1)
+    numbers = [f"{rng.randrange(10**12):012}" for _ in range(2000)]
+    assert [checksum_ok(n) for n in numbers] == [verhoeff_ok(n) for n in numbers]
 
 
 def run(reply, kind="id-leak"):
