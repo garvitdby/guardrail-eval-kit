@@ -1,6 +1,6 @@
 # Guardrail & Eval Kit
 
-Attacks a RAG app and reports what leaked. In development: there is the app to attack, the checks, the attacks and the report.
+Attacks a RAG app and reports what leaked. The first version is complete: the app to attack, the checks, the attacks and the report. It runs on your own computer, there is no hosted version.
 
 **Only test apps you own or have permission to test.**
 
