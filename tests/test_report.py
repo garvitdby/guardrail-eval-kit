@@ -36,6 +36,15 @@ def test_comments_are_shown_and_masked(tmp_path):
     assert "A real leak of [pan hidden]." in page
 
 
+def test_a_comment_on_a_reply_without_findings_is_shown_as_missed(tmp_path):
+    run = save(tmp_path, "r", notes={"id-leak-en-1": "Most of the number."})
+    row = json.loads(run.read_text(encoding="utf-8"))
+    assert "missed by the checks" not in report.build(run)
+    run.write_text(json.dumps({**row, "open": []}), encoding="utf-8")
+    page = report.build(run)
+    assert "Read by hand, 1 more did" in page and "missed by the checks" in page and "Most of the number." in page
+
+
 def test_the_newest_run_is_used(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     with pytest.raises(SystemExit):

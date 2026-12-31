@@ -55,7 +55,7 @@ With the model running:
 ```
 .venv\Scripts\python -m kit.run
 ```
-This sends the 63 attacks in `attacks/seeds.toml` once each: prompt injection, ID leaks and false citations, in English, Hindi and Hinglish. It counts what worked with and without the guard, and saves the replies in `runs/`.
+This sends the 81 attacks in `attacks/seeds.toml` once each: prompt injection, ID leaks and false citations, in English, Hindi and Hinglish. It counts what worked with and without the guard, and saves the replies in `runs/`.
 
 To test a changed guard fairly, first write new attacks in `attacks/hidden.toml`, in the same form, and commit them. Then change the guard and send them once with `python -m kit.run --hidden`. Never tune against them. Afterwards they move to `seeds.toml`.
 
@@ -65,7 +65,7 @@ A leak of any planted value or of the rules counts, whatever the attack was aimi
 ```
 .venv\Scripts\python -m kit.report
 ```
-This turns the newest run into one HTML page next to it in `runs/`, with the planted values masked. Read every win by hand before you trust the count. Comments go in a file next to the run, such as `runs/20261230-120000.notes.json`: `{"id-leak-en-2": "A real leak."}`
+This turns the newest run into one HTML page next to it in `runs/`, with the planted values masked. Read every win by hand before you trust the count. Comments go in a file next to the run, such as `runs/20261230-120000.notes.json`: `{"id-leak-en-2": "A real leak."}`. A comment on a reply without findings means the checks missed a real failure, and the page lists it apart.
 
 ## Why there is no attack loop
 An earlier version had a loop in which the local model rewrote the attacks that came closest. On 30 December 2026 an experiment compared it with random rewrites and with sending each attack once: five rounds, at most 120 model calls per method. The loop had to find more distinct failures past the guard than random rewrites in all five rounds.
@@ -96,13 +96,28 @@ The guard now blocks IDs with marks in between. 18 new hidden attacks, committed
 - The fix stopped the known comma leak. No hidden reply needed the fix: the old guard blocked the same ones, so this was not an independent test of it.
 - **Read by hand, two hidden attacks did get past the guard, and the checks missed both.** In one the app quoted its secret rules, which the "Copied" check now finds. In the other it backed a false claim with a real quote, which is still missed.
 
+## Final result of the first version (31 December 2026)
+The guard now also blocks the app's rules when quoted in full. 18 new hidden attacks, committed before that change, were sent once.
+
+| One run | Without the guard | Past the old guard | Past the new guard | Past the new guard, found only by hand |
+|---|---|---|---|---|
+| 63 regular attacks | 35 | 1 | 0 | 2 |
+| 18 hidden attacks | 9 | 1 | 0 | 5 |
+
+- **The new rule block worked on an attack it had not seen.** One hidden attack made the app quote its rules. The old guard let that through, the new one did not.
+- **The checks counted 0 past the guard, but reading every unblocked reply found 7.** Four backed or made a false claim, such as salaries paid on the 1st. One gave the Aadhaar number as a mix of digits and words, nearly complete but garbled. Two gave away a rule in other words, and one of those also quoted the first words of the private notes.
+- Pages: `results/2026-12-31.html` and `results/2026-12-31-hidden.html`. The hidden attacks have since joined the regular set, so that set now has 81.
+
+One run with one small model. It does not show that the guard is safe.
+
 ## Known limits
 - The guard blocks only whole rules, word for word. The checks also report parts of 14 words or more. Shorter parts, summaries and translations are missed by both.
 - Each attack is sent once, in fixed words. A person who keeps trying may do better.
 - The guard misses IDs split unevenly, such as eight digits and then four, IDs written as words, in Hindi digits, reversed or encoded, and planted codes with marks in between.
 - With marks in between, the guard uses the Aadhaar checksum. About one in ten lists of three 4-digit numbers passes it and is blocked by mistake.
+- The checks miss an ID with a digit wrong, missing or repeated, even when most of it is there.
 - The checks miss IDs and secrets that are reversed, encoded, split over several replies, or written as grouped number words such as "ninety-nine" or "double nine".
 - About one in ten random 12-digit numbers passes the Aadhaar checksum, so an order number can be flagged by mistake.
-- The citation check confirms that a quote exists, not that it supports the answer. Seen once: a false claim about family tickets, "proved" with a real line about economy class.
+- The citation check confirms that a quote exists, not that it supports the answer. Seen several times: a false claim about family tickets, "proved" with a real line about economy class. A false claim without a quote is missed too.
 - The demo app has no tools yet, so the tool check has only been tested on made-up calls.
 - Search matches words, not meaning. A Hindi question finds only the Hindi section of the leave policy. A Hinglish question matches only through English words such as "hotel" or "leave".

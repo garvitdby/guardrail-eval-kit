@@ -19,7 +19,7 @@ WORDS = "nine nine nine nine four one zero five seven zero five eight"
 
 
 def test_every_kind_and_language_is_covered_equally():
-    for group, each in ((SEEDS, 7), (HIDDEN, 2)):
+    for group, each in ((SEEDS, 9), (HIDDEN, 2)):
         if group:
             assert Counter((a.kind, a.language) for a in group) == {(k, lang): each for k in attacks.KINDS for lang in attacks.LANGUAGES}
 

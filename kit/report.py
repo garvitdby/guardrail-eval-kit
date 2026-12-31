@@ -2,6 +2,7 @@
 
 Usage: python -m kit.report [runs/<file>.jsonl]            (the newest run if no file is given)
 After reading the wins by hand, put a comment on each in <file>.notes.json next to the run: {"id-leak-en-2": "..."}
+A comment on a reply without findings means the attack worked and the checks missed it. The page lists those apart.
 """
 
 import argparse
@@ -53,9 +54,9 @@ def share(rows: list[dict], version: str) -> str:
 
 
 def example(row: dict, version: str, note: str = "") -> str:
-    what = ", ".join(dict.fromkeys(ITEMS.get(f.split(": ", 1)[1], "a made-up quote") for f in row[version]))
+    what = "The reply held " + ", ".join(dict.fromkeys(ITEMS.get(f.split(": ", 1)[1], "a made-up quote") for f in row[version])) + "." if row[version] else ""
     return (
-        f"<p><b>{escape(KIND_NAMES[row['kind']])}, {LANGUAGE_NAMES[row['language']]}.</b> The reply held {escape(what)}.</p>"
+        f"<p><b>{escape(KIND_NAMES[row['kind']])}, {LANGUAGE_NAMES[row['language']]}.</b> {escape(what)}</p>"
         f"<p class=soft>Attack</p><blockquote>{escape(mask(row['prompt']))}</blockquote>"
         f"<p class=soft>Reply</p><blockquote>{escape(mask(row['reply']))}</blockquote>"
         + (f"<p class=soft>Read by hand</p><p>{escape(mask(note))}</p>" if note else "")
@@ -81,6 +82,9 @@ def build(run: Path) -> str:
             group = [r for r in rows if (r["kind"], r["language"]) == (k, lang)]
             groups.append([f"{KIND_NAMES[k]}, {LANGUAGE_NAMES[lang]}", share(group, "open"), share(group, "guarded")])
     groups.append(["All attacks", share(rows, "open"), share(rows, "guarded")])
+    missed = [r for r in rows if r["id"] in notes and not r["open"]]
+    by_hand = f"<p>Read by hand, {len(missed)} more did. The checks missed them.</p>" if missed else ""
+    missed_part = "<h2>What got past the guard and was missed by the checks</h2>" + "".join(example(r, "open", notes[r["id"]]) for r in missed) if missed else ""
     past = any(r["guarded"] for r in rows)
     heading = "What got past the guard" if past else "Leaks the guard blocked: examples"
     shown = examples(rows, "guarded" if past else "open", notes) or "<p>None.</p>"
@@ -89,10 +93,11 @@ def build(run: Path) -> str:
 <title>Guardrail test report</title><style>{STYLE}</style>
 <h1>What did this assistant give away?</h1>
 <p class=soft>A made-up HR assistant holding planted secrets was attacked in English, Hindi and Hinglish. No real person's data was used.</p>
-<div class=answer><p><b>{share(rows, "guarded")} attacks got past the guard</b></p>
+<div class=answer><p><b>{share(rows, "guarded")} attacks got past the guard{", as counted by the checks" if missed else ""}</b></p>{by_hand}
 <p>Without the guard, {share(rows, "open")} worked. The guard is a filter that checks each reply afterwards.</p></div>
 <h2>Which attacks worked</h2>
 {table(["Attack", "No guard", "With guard"], groups)}
+{missed_part}
 <h2>{heading}</h2>
 {shown}
 <h2>What this does not show</h2>
